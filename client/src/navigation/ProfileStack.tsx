@@ -1,7 +1,6 @@
 
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
-
 export type ProfileStackParamList = {
     ProfileMain: undefined;
     PersonalData: undefined;
