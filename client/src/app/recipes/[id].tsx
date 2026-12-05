@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+﻿import { Ionicons } from '@expo/vector-icons';
 import {
   useFonts,
   Manrope_400Regular,
@@ -7,7 +7,7 @@ import {
   Manrope_700Bold,
 } from '@expo-google-fonts/manrope';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { DIFFICULTY_LABELS } from '@/components/recipes/recipe-card';
 import { StateView } from '@/components/recipes/state-view';
@@ -18,8 +18,8 @@ export default function RecipeDetailScreen() {
   const theme = useTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { recipes } = useRecipes();
-  const recipe = recipes.find((item) => item.id === id);
+  const { recipes, savedRecipes, toggleSavedRecipe, isRecipeSaved, savedRecipesLoaded } = useRecipes();
+  const recipe = recipes.find((item) => item.id === id) ?? savedRecipes.find((item) => item.id === id);
   const [fontsLoaded] = useFonts({
     Manrope_400Regular,
     Manrope_500Medium,
@@ -27,7 +27,7 @@ export default function RecipeDetailScreen() {
     Manrope_700Bold,
   });
 
-  if (!fontsLoaded) return null;
+  if (!fontsLoaded || !savedRecipesLoaded) return null;
 
   // Рецепты живут только в памяти: после перезапуска приложения ссылка ведёт в пустоту
   if (!recipe) {
@@ -46,7 +46,30 @@ export default function RecipeDetailScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <Text style={[styles.title, { color: theme.textPrimary }]}>{recipe.title}</Text>
+      <View style={styles.titleRow}>
+  <Text style={[styles.title, { color: theme.textPrimary, flex: 1 }]}>
+    {recipe.title}
+  </Text>
+
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel={isRecipeSaved(recipe.id) ? 'Удалить из сохранённых' : 'Сохранить рецепт'}
+    onPress={() => toggleSavedRecipe(recipe)}
+    style={[
+      styles.saveButton,
+      {
+        backgroundColor: theme.card,
+        borderColor: theme.cardBorder,
+      },
+    ]}
+  >
+    <Ionicons
+      name={isRecipeSaved(recipe.id) ? 'heart' : 'heart-outline'}
+      size={25}
+      color={theme.accent}
+    />
+  </Pressable>
+</View>
 
       <View style={styles.meta}>
         <MetaItem icon="time-outline" text={`${recipe.time_minutes} мин`} />
@@ -121,6 +144,19 @@ function IngredientRow({ name, available }: { name: string; available: boolean }
 }
 
 const styles = StyleSheet.create({
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  saveButton: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   content: {
     paddingHorizontal: 20,
     paddingTop: 8,
@@ -197,3 +233,4 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
 });
+

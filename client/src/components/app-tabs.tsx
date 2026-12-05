@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+﻿import { Ionicons } from "@expo/vector-icons";
 import {
   TabList,
   Tabs,
@@ -53,7 +53,7 @@ export default function AppTabs() {
           {/* Photo -> recipes flow opens from the scan screen */}
           <TabTrigger
             name="recipes"
-            href="/recipes/preview"
+            href="/recipes"
             style={styles.hidden}
           />
 
@@ -183,3 +183,4 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
 });
+

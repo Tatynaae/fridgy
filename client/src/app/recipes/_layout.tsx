@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+﻿import { Ionicons } from '@expo/vector-icons';
 import { Stack, useRouter } from 'expo-router';
 import { Pressable } from 'react-native';
 
@@ -6,6 +6,8 @@ import { useTheme } from '@/hooks/use-theme';
 
 // Stack сценария «фото -> рецепты»: Preview -> Results -> Recipe detail.
 // Открывается со сканера (/scan) после съёмки или выбора фото
+export const unstable_settings = { anchor: 'preview' };
+
 export default function RecipesLayout() {
   const theme = useTheme();
   const router = useRouter();
@@ -45,3 +47,5 @@ export default function RecipesLayout() {
     </Stack>
   );
 }
+
+
