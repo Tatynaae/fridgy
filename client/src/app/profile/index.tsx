@@ -11,6 +11,8 @@ import {
   Manrope_700Bold
 } from '@expo-google-fonts/manrope';
 import { useAuth } from '@/context/auth-context';
+import { Ionicons } from '@expo/vector-icons';
+import { usePickImage } from '@/hooks/use-pick-image';
 import {
   userRoundIcon,
   saladIcon,
@@ -35,6 +37,8 @@ export default function ProfileMain() {
   const theme = useTheme();
   const router = useRouter();
   const { user, signOut } = useAuth();
+  // Фото из галереи для аватара
+  const { imageUri: avatarUri, isPicking, pickImage } = usePickImage();
   let [fontsLoaded] = useFonts({
     Manrope_300Light,
     Manrope_400Regular,
@@ -53,7 +57,21 @@ export default function ProfileMain() {
         <Image style={styles.logo} source={require("@/assets/img/logo.png")}/>
 
         <View style={[styles.info, { backgroundColor: theme.card }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Выбрать фото из галереи"
+            onPress={pickImage}
+            disabled={isPicking}
+            style={({ pressed }) => (pressed || isPicking) && styles.pressed}
+          >
           <Image style={styles.avatar} source={require("@/assets/img/user.jpg")} />
+            {avatarUri && (
+              <Image style={[styles.avatar, styles.avatarPicked]} source={{ uri: avatarUri }} />
+            )}
+            <View style={[styles.avatarBadge, { backgroundColor: theme.accent, borderColor: theme.card }]}>
+              <Ionicons name="images-outline" size={14} color="#FFFFFF" />
+            </View>
+          </Pressable>
           <View style={styles.identity}>
             <Text style={[styles.name, { color: theme.textPrimary }]}>{user?.displayName || user?.email?.split('@')[0] || 'user'}</Text>
             <Text style={[styles.email, { color: theme.textSubtle }]}>{user?.email ?? ''}</Text>
@@ -179,5 +197,21 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.7,
+  },
+  avatarPicked: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+  },
+  avatarBadge: {
+    position: 'absolute',
+    right: -4,
+    bottom: -4,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
