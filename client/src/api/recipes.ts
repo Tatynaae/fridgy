@@ -48,10 +48,15 @@ export const recipesApi = {
     }
   },
 
-  fromIngredients(ingredients: string[], language: Language, signal?: AbortSignal) {
+  // refresh — мимо кэша сервера: для того же списка «Другие варианты» иначе вернули бы те же рецепты
+  fromIngredients(
+    ingredients: string[],
+    language: Language,
+    { refresh = false, signal }: { refresh?: boolean; signal?: AbortSignal } = {}
+  ) {
     return request<RecipesResponse>('/recipes/from-ingredients', {
       method: 'POST',
-      body: { ingredients, language },
+      body: { ingredients, language, refresh },
       signal,
       timeoutMs: RECIPES_TIMEOUT_MS,
     });

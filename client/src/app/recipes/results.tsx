@@ -115,8 +115,8 @@ export default function RecipeResultsScreen() {
   };
 
   const regenerate = useMutation({
-    mutationFn: (ingredients: string[]) =>
-      recipesApi.fromIngredients(ingredients, RECIPES_LANGUAGE),
+    mutationFn: ({ ingredients, refresh }: { ingredients: string[]; refresh?: boolean }) =>
+      recipesApi.fromIngredients(ingredients, RECIPES_LANGUAGE, { refresh }),
   });
 
   // Единый вид скана: из истории (там последняя версия после «Обновить рецепты»)
@@ -159,7 +159,7 @@ export default function RecipeResultsScreen() {
   );
 
   // Список, по которому подобраны рецепты на экране: последний успешный запрос или скан
-  const basisIngredients = regenerate.isSuccess ? regenerate.variables : scanIngredients;
+  const basisIngredients = regenerate.isSuccess ? regenerate.variables.ingredients : scanIngredients;
   const listChanged = !sameIngredients(ingredients, basisIngredients);
 
   const confirmIngredient = useCallback(
@@ -188,7 +188,7 @@ export default function RecipeResultsScreen() {
   // «Обновить рецепты» обновляет ту же запись; черновик больше не нужен — он стал записью
   useEffect(() => {
     if (!uri || !regenerate.data || !regenerate.variables) return;
-    recordScan(uri, regenerate.variables, regenerate.data.recipes);
+    recordScan(uri, regenerate.variables.ingredients, regenerate.data.recipes);
     setDraft(uri, null);
   }, [uri, regenerate.data, regenerate.variables, recordScan, setDraft]);
 
@@ -236,7 +236,7 @@ export default function RecipeResultsScreen() {
               : recipesErrorMessage(regenerate.error)
           }
           actionLabel="Повторить"
-          onAction={() => regenerate.mutate(regenerate.variables ?? ingredients)}
+          onAction={() => regenerate.mutate(regenerate.variables ?? { ingredients })}
         />
       );
     }
@@ -393,7 +393,7 @@ export default function RecipeResultsScreen() {
     }
 
     // Список изменился → «Обновить рецепты». Не изменился → «Другие варианты»:
-    // тот же список ещё раз, AI каждый раз предлагает новые рецепты
+    // тот же список ещё раз с refresh, чтобы сервер не отдал рецепты из кэша
     const isEmpty = ingredients.length === 0;
     const hasShownRecipes = (result?.recipes.length ?? 0) > 0;
     const canRegenerate = !regenerate.isPending && !isEmpty && (listChanged || hasShownRecipes);
@@ -414,7 +414,7 @@ export default function RecipeResultsScreen() {
           accessibilityLabel={regenerateLabel}
           accessibilityState={{ disabled: !canRegenerate, busy: regenerate.isPending }}
           disabled={!canRegenerate}
-          onPress={() => regenerate.mutate(ingredients)}
+          onPress={() => regenerate.mutate({ ingredients, refresh: !listChanged })}
           style={({ pressed }) => [
             styles.regenerate,
             { borderColor: theme.accent },

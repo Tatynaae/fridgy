@@ -26,7 +26,8 @@
     "migration:revert": "npm run typeorm -- migration:revert",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
-    "test:profile:http": "npm run build && node --test test/users.http.test.mjs"
+    "test:profile:http": "npm run build && node --test test/users.http.test.mjs",
+    "eval": "npm run build && node eval/run.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.133.0",
