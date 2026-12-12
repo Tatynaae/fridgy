@@ -15,16 +15,13 @@ import {
 } from '../database/entities/password-reset-token.entity.js';
 import { RevokedToken } from '../database/entities/revoked-token.entity.js';
 import { RefreshToken } from '../database/entities/refresh-token.entity.js';
+import { UsersController } from '../users/users.controller.js';
 
 @Module({
   imports: [
     UsersModule,
     MailModule,
-    TypeOrmModule.forFeature([
-      RevokedToken,
-      PasswordResetToken,
-      RefreshToken,
-    ]),
+    TypeOrmModule.forFeature([RevokedToken, PasswordResetToken, RefreshToken]),
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
@@ -45,7 +42,7 @@ import { RefreshToken } from '../database/entities/refresh-token.entity.js';
       },
     }),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, UsersController],
   providers: [AuthService, JwtAuthGuard],
   exports: [JwtAuthGuard],
 })

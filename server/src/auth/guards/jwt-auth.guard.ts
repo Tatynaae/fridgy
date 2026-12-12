@@ -13,7 +13,7 @@ export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly jwtService: JwtService,
     private readonly authService: AuthService,
-  ) {}
+  ) { }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
@@ -38,6 +38,12 @@ export class JwtAuthGuard implements CanActivate {
 
       if (await this.authService.isTokenRevoked(payload.jti)) {
         throw new UnauthorizedException('Access token has been revoked');
+      }
+
+      const user = await this.authService.getUserTokenVersion(payload.sub);
+
+      if (!user || payload.tokenVersion !== user.tokenVersion) {
+        throw new UnauthorizedException('Session has expired');
       }
 
       request.user = {

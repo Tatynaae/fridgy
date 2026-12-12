@@ -7,6 +7,7 @@ import { UsersService } from '../users/users.service.js';
 import { MailService } from '../mail/mail.service.js';
 import { RevokedToken } from '../database/entities/revoked-token.entity.js';
 import { PasswordResetToken } from '../database/entities/password-reset-token.entity.js';
+import { RefreshToken } from '../database/entities/refresh-token.entity.js';
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -49,6 +50,10 @@ describe('AuthService', () => {
         },
         {
           provide: getRepositoryToken(PasswordResetToken),
+          useValue: repositoryMock,
+        },
+        {
+          provide: getRepositoryToken(RefreshToken),
           useValue: repositoryMock,
         },
       ],

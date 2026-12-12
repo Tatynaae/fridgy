@@ -36,6 +36,9 @@ export class User {
   })
   displayName: string | null;
 
+  @Column({ name: 'token_version', type: 'integer', default: 0 })
+  tokenVersion: number;
+
   // Диета, аллергии, нелюбимые ингредиенты и т.д. Передаются AI при составлении рекомендаций.
   @Column({ type: 'jsonb', default: {} })
   preferences: Record<string, unknown>;

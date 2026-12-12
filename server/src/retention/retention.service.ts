@@ -2,7 +2,13 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { DataSource, In, IsNull, LessThan } from 'typeorm';
-import { Recipe, Scan } from '../database/entities/index.js';
+import {
+  Recipe,
+  Scan,
+  RevokedToken,
+  PasswordResetToken,
+  RefreshToken,
+} from '../database/entities/index.js';
 import { StorageService } from '../storage/storage.service.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -16,17 +22,31 @@ export class RetentionService {
     private readonly dataSource: DataSource,
     private readonly config: ConfigService,
     private readonly storage: StorageService,
-  ) {}
+  ) { }
 
   @Cron(CronExpression.EVERY_HOUR)
   async purgeExpired(): Promise<void> {
     const days = Number(this.config.get('RETENTION_DAYS', 5));
     const cutoff = new Date(Date.now() - days * DAY_MS);
 
+    const now = new Date();
+
+    const [revokedCount, resetCount, refreshCount] = await Promise.all([
+      this.dataSource.getRepository(RevokedToken).delete({
+        expiresAt: LessThan(now),
+      }),
+      this.dataSource.getRepository(PasswordResetToken).delete({
+        expiresAt: LessThan(now),
+      }),
+      this.dataSource.getRepository(RefreshToken).delete({
+        expiresAt: LessThan(now),
+      }),
+    ]);
+
     const { recipeCount, imagePaths } = await this.dataSource.transaction(
       async (manager) => {
         let recipeCount = 0;
-        for (;;) {
+        for (; ;) {
           // Старые рецепты, которых нет в избранном
           const expired = await manager.find(Recipe, {
             select: { id: true },
@@ -47,7 +67,7 @@ export class RetentionService {
         }
 
         const imagePaths: string[] = [];
-        for (;;) {
+        for (; ;) {
           const expired = await manager.find(Scan, {
             select: { id: true, imagePath: true },
             where: { createdAt: LessThan(cutoff) },
@@ -77,7 +97,10 @@ export class RetentionService {
     if (failed > 0) this.logger.warn(`Failed to delete ${failed} image files`);
 
     this.logger.log(
-      `Purged ${recipeCount} recipes and ${imagePaths.length} scan images older than ${days} days`,
+      `Purged ${recipeCount} recipes, ${imagePaths.length} scan images, ` +
+      `${revokedCount.affected ?? 0} revoked tokens, ` +
+      `${resetCount.affected ?? 0} password reset tokens, ` +
+      `${refreshCount.affected ?? 0} refresh tokens`,
     );
   }
 }

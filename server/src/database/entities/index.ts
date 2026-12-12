@@ -15,6 +15,7 @@ export {
   Recipe,
   RecipeIngredient,
   RevokedToken,
+  RefreshToken,
   Scan,
   ScanIngredient,
   Suggestion,
@@ -35,4 +36,5 @@ export const entities = [
   Suggestion,
   RevokedToken,
   PasswordResetToken,
+  RefreshToken,
 ];
