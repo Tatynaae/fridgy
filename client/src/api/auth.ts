@@ -8,6 +8,8 @@ export type User = {
   id: string;
   email: string;
   displayName?: string | null;
+  avatarUrl?: string | null;
+  createdAt?: string;
 };
 
 export type LoginResponse = {
@@ -23,7 +25,7 @@ const serverAuthApi = {
   login: (body: { email: string; password: string }) =>
     request<LoginResponse>('/auth/login', { method: 'POST', body }),
 
-  me: () => request<{ id: string; email: string }>('/auth/me', { auth: true }),
+me: () => request<User>('/auth/me', { auth: true }),
 
   logout: () =>
     request<{ message: string }>('/auth/logout', { method: 'POST', auth: true }),

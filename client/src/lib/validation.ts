@@ -1,4 +1,5 @@
-// Правила совпадают с zod-схемами на сервере (server/src/auth/dto)
+
+// Правила совпадают с zod-схемами на сервере.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function validateEmail(email: string): string | undefined {
@@ -12,9 +13,33 @@ export function validatePassword(password: string): string | undefined {
   if (!password.trim()) return 'Пароль не может состоять из пробелов';
 }
 
+// Регистрация: имя необязательно.
 export function validateName(name: string): string | undefined {
   const value = name.trim();
-  if (!value) return undefined; // имя необязательное
+
+  if (!value) return undefined;
   if (value.length < 2) return 'Минимум 2 символа';
   if (value.length > 100) return 'Максимум 100 символов';
+}
+
+// Редактирование профиля: имя обязательно.
+export function validateProfileName(name: string): string | undefined {
+  const value = name.trim();
+
+  if (!value) return 'Введите имя';
+  if (value.length < 2) return 'Минимум 2 символа';
+  if (value.length > 100) return 'Максимум 100 символов';
+}
+
+// Проверка, что новый пароль отличается от текущего.
+export function validateNewPassword(
+  currentPassword: string,
+  newPassword: string,
+): string | undefined {
+  const error = validatePassword(newPassword);
+
+  if (error) return error;
+  if (currentPassword === newPassword) {
+    return 'Новый пароль должен отличаться от текущего';
+  }
 }

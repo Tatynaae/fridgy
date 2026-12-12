@@ -1,3 +1,4 @@
+
 import {
   createContext,
   useCallback,
@@ -18,7 +19,6 @@ import {
 
 type AuthContextValue = {
   user: User | null;
-  /** true, пока при запуске приложения проверяется сохранённый токен */
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (input: {
@@ -27,6 +27,7 @@ type AuthContextValue = {
     displayName?: string;
   }) => Promise<void>;
   signOut: () => Promise<void>;
+  updateUser: (partial: Partial<User>) => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -35,35 +36,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // При старте: берём токен из secure storage и проверяем его через /auth/me
+  // Восстанавливаем пользователя при запуске приложения.
   useEffect(() => {
+    let mounted = true;
+
     (async () => {
       try {
         const token = await getAccessToken();
+
         if (!token) return;
+
         const me = await authApi.me();
-        setUser({ id: me.id, email: me.email });
+
+        if (mounted) {
+          setUser(me);
+        }
       } catch (error) {
-        // Токен просрочен/отозван — удаляем. При ошибке сети токен оставляем.
         if (error instanceof ApiError && error.status === 401) {
           await clearAccessToken();
         }
       } finally {
-        setLoading(false);
+        if (mounted) {
+          setLoading(false);
+        }
       }
     })();
+
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   const signIn = useCallback(async (email: string, password: string) => {
     const result = await authApi.login({ email, password });
+
     await saveAccessToken(result.accessToken);
     setUser(result.user);
   }, []);
 
   const signUp = useCallback(
-    async (input: { email: string; password: string; displayName?: string }) => {
+    async (input: {
+      email: string;
+      password: string;
+      displayName?: string;
+    }) => {
       await authApi.register(input);
-      // register токен не возвращает — сразу логинимся
       await signIn(input.email, input.password);
     },
     [signIn],
@@ -73,15 +90,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await authApi.logout();
     } catch {
-      // даже если сервер недоступен, локально выходим
+      // Локальный выход выполняется даже при недоступности сервера.
     }
+
     await clearAccessToken();
     setUser(null);
   }, []);
 
+  // Обновляем пользователя без повторного входа.
+  const updateUser = useCallback((partial: Partial<User>) => {
+    setUser((current) => {
+      if (!current) return current;
+
+      return {
+        ...current,
+        ...partial,
+      };
+    });
+  }, []);
+
   const value = useMemo(
-    () => ({ user, loading, signIn, signUp, signOut }),
-    [user, loading, signIn, signUp, signOut],
+    () => ({
+      user,
+      loading,
+      signIn,
+      signUp,
+      signOut,
+      updateUser,
+    }),
+    [user, loading, signIn, signUp, signOut, updateUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -89,6 +126,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth() {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');
+
+  if (!ctx) {
+    throw new Error('useAuth must be used inside <AuthProvider>');
+  }
+
   return ctx;
 }
