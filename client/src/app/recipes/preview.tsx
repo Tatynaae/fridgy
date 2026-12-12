@@ -50,12 +50,22 @@ export default function RecipePreviewScreen() {
 
   return (
     <View style={styles.container}>
-      <Image
-        source={{ uri }}
-        style={[styles.photo, { backgroundColor: theme.skeleton }]}
-        resizeMode="cover"
-        accessibilityLabel="Выбранное фото"
-      />
+      <View style={styles.photoWrap}>
+        <Image
+          source={{ uri }}
+          style={[styles.photo, { backgroundColor: theme.skeleton }]}
+          resizeMode="cover"
+          accessibilityLabel="Выбранное фото"
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Удалить фото"
+          onPress={() => router.setParams({ uri: undefined })}
+          style={({ pressed }) => [styles.removePhoto, pressed && styles.pressed]}
+        >
+          <Ionicons name="close" size={24} color="#FFFFFF" />
+        </Pressable>
+      </View>
 
       <View style={styles.actions}>
         <Pressable
@@ -99,9 +109,23 @@ const styles = StyleSheet.create({
     // Над плавающим таб-баром (66 высотой, 12 от низа)
     paddingBottom: 96,
   },
+  photoWrap: {
+    flex: 1,
+  },
   photo: {
     flex: 1,
     borderRadius: 26,
+  },
+  removePhoto: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
   },
   actions: {
     marginTop: 20,
