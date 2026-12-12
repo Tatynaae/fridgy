@@ -354,6 +354,19 @@ export default function HomeScreen() {
               <Ionicons name="close" size={24} color="#FFFFFF" />
             </Pressable>
           )}
+          {phase === 'preview' && imageUri && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Удалить фото"
+              onPress={() => {
+                setImageUri(null);
+                setPhase('idle');
+              }}
+              style={({ pressed }) => [styles.closeCamera, pressed && styles.pressed]}
+            >
+              <Ionicons name="close" size={24} color="#FFFFFF" />
+            </Pressable>
+          )}
         </ImageBackground>
 
         <View style={styles.actions}>
