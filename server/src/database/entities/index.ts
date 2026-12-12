@@ -8,6 +8,7 @@ import { Scan } from './scan.entity.js';
 import { Suggestion } from './suggestion.entity.js';
 import { User } from './user.entity.js';
 import { PasswordResetToken } from './password-reset-token.entity.js';
+import { RefreshToken } from './refresh-token.entity.js';
 
 export {
   Favorite,
