@@ -436,7 +436,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 3,
-    borderColor: '#fff',
+    borderColor: theme.screen,
   },
   avatarHint: {
     fontFamily: 'Manrope_400Regular',
