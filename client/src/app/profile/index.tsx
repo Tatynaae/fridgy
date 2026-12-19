@@ -21,7 +21,6 @@ import {
   headphonesIcon,
   chevronRightIcon,
   logOutIcon,
-  
 } from '@/constants/profile-icons';
 import { useGuardedRouter } from '@/hooks/use-guarded-router';
 import { useTheme } from '@/hooks/use-theme';
@@ -88,7 +87,6 @@ export default function ProfileMain() {
               <SvgXml xml={chevronRightIcon} color={theme.textSubtle} />
             </Pressable>
           ))}
-        </View>
 
           <Pressable
             accessibilityRole="button"
@@ -109,6 +107,7 @@ export default function ProfileMain() {
             </Text>
             <SvgXml xml={chevronRightIcon} color={theme.textSubtle} />
           </Pressable>
+        </View>
 
         <Modal
           visible={themePickerVisible}
