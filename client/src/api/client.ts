@@ -1,3 +1,4 @@
+import { fetch } from 'expo/fetch';
 import { API_URL } from '@/lib/config';
 import { getAccessToken } from '@/lib/token-storage';
 
@@ -13,18 +14,14 @@ export class ApiError extends Error {
 }
 
 type RequestOptions = {
-  method?: 'GET' | 'POST';
+  method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
   auth?: boolean;
-  /** Явный токен (например, сразу после логина, пока он ещё не сохранён). */
   token?: string;
-  /** Отмена запроса снаружи, например signal из TanStack Query. */
   signal?: AbortSignal;
-  /** Через сколько мс прервать запрос с ошибкой 408. */
   timeoutMs?: number;
 };
 
-// Статус ApiError, когда запрос не уложился в timeoutMs
 export const TIMEOUT_STATUS = 408;
 
 // Статус ApiError, когда запрос отменён снаружи (пользователь ушёл с экрана, TanStack Query
@@ -62,14 +59,23 @@ export function setUnauthorizedHandler(handler: UnauthorizedHandler | null) {
 
 export async function request<T>(
   path: string,
-  { method = 'GET', body, auth = false, token, signal, timeoutMs }: RequestOptions = {},
+  {
+    method = 'GET',
+    body,
+    auth = false,
+    token,
+    signal,
+    timeoutMs = 15_000,
+  }: RequestOptions = {},
 ): Promise<T> {
   // Запрос уже отменён: даже не начинаем его
   if (signal?.aborted) throw cancelledError();
 
   // FormData отправляем как есть: fetch сам выставит multipart/form-data с boundary
   const isForm = body instanceof FormData;
-  const headers: Record<string, string> = isForm ? {} : { 'Content-Type': 'application/json' };
+  const headers: Record<string, string> = isForm
+    ? {}
+    : { 'Content-Type': 'application/json' };
 
   let sentToken: string | null = null;
   if (auth || token) {
@@ -81,17 +87,18 @@ export async function request<T>(
 
   const controller = new AbortController();
   let timedOut = false;
-  const timer = timeoutMs
-    ? setTimeout(() => {
-        timedOut = true;
-        controller.abort();
-      }, timeoutMs)
-    : undefined;
+
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+
   const abort = () => controller.abort();
   signal?.addEventListener('abort', abort, { once: true });
 
   let response: Response;
   let text: string;
+
   try {
     response = await fetch(`${API_URL}${path}`, {
       method,
@@ -99,6 +106,7 @@ export async function request<T>(
       body: isForm ? body : body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
     });
+
     text = await response.text();
   } catch (error) {
     // Отмена пользователем — не ошибка сети: отдельный статус, без повтора
@@ -107,6 +115,18 @@ export async function request<T>(
     if (timedOut) {
       throw new ApiError('Сервер не ответил вовремя. Попробуйте ещё раз', TIMEOUT_STATUS);
     }
+
+    if (timedOut) {
+      throw new ApiError(
+        'Сервер не ответил вовремя. Попробуйте ещё раз',
+        TIMEOUT_STATUS,
+      );
+    }
+
+    if (signal?.aborted) {
+      throw new ApiError('Запрос отменён', 0);
+    }
+
     throw new ApiError('Не удалось подключиться к серверу', 0);
   } finally {
     clearTimeout(timer);
@@ -114,6 +134,7 @@ export async function request<T>(
   }
 
   let data: unknown = null;
+
   try {
     data = text ? JSON.parse(text) : null;
   } catch {

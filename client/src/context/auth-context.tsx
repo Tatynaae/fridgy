@@ -1,3 +1,4 @@
+
 import {
   createContext,
   useCallback,
@@ -22,7 +23,6 @@ import {
 
 type AuthContextValue = {
   user: User | null;
-  /** true, пока при запуске приложения проверяется сохранённый токен */
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (input: {
@@ -31,6 +31,7 @@ type AuthContextValue = {
     displayName?: string;
   }) => Promise<void>;
   signOut: () => Promise<void>;
+  updateUser: (partial: Partial<User>) => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -61,14 +62,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (async () => {
       try {
         const token = await getAccessToken();
+
         if (!token) return;
         const cached = await getCachedUser<User>();
         try {
           const me = await authApi.me();
           const known = cached?.id === me.id ? cached : null;
           const next: User = {
-            id: me.id,
-            email: me.email,
+            ...me,
             displayName: me.displayName ?? known?.displayName ?? null,
           };
           setUser(next);
@@ -90,6 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(async (email: string, password: string) => {
     const result = await authApi.login({ email, password });
+
     await saveAccessToken(result.accessToken);
     await saveCachedUser(result.user).catch(() => {});
     queryClient.clear();
@@ -130,14 +132,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await authApi.logout();
     } catch {
-      // даже если сервер недоступен, локально выходим
+      // Локальный выход выполняется даже при недоступности сервера.
     }
     await resetSession();
   }, [resetSession]);
 
+  // Обновляем пользователя без повторного входа.
+  const updateUser = useCallback((partial: Partial<User>) => {
+    setUser((current) => {
+      if (!current) return current;
+
+      const next = { ...current, ...partial };
+      saveCachedUser(next).catch(() => {});
+      return next;
+    });
+  }, []);
+
   const value = useMemo(
-    () => ({ user, loading, signIn, signUp, signOut }),
-    [user, loading, signIn, signUp, signOut],
+    () => ({
+      user,
+      loading,
+      signIn,
+      signUp,
+      signOut,
+      updateUser,
+    }),
+    [user, loading, signIn, signUp, signOut, updateUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -145,6 +165,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth() {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');
+
+  if (!ctx) {
+    throw new Error('useAuth must be used inside <AuthProvider>');
+  }
+
   return ctx;
 }
