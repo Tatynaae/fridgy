@@ -9,6 +9,7 @@ import {
   type TextInputProps,
 } from 'react-native';
 
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -27,6 +28,7 @@ type Props = TextInputProps & {
 
 export function AuthInput({ icon, error, password, style, ...props }: Props) {
   const theme = useTheme();
+  const scheme = useColorScheme();
   const [hidden, setHidden] = useState(true);
   const color = error ? theme.error : theme.textMuted;
   // Подпись для диктора: явная accessibilityLabel или текст плейсхолдера («Email», «Пароль»)
@@ -55,7 +57,7 @@ export function AuthInput({ icon, error, password, style, ...props }: Props) {
           aria-invalid={error ? true : undefined}
           style={[styles.input, { color: theme.textPrimary }, style]}
           placeholderTextColor={theme.textMuted}
-          keyboardAppearance={theme.screen === '#1B1B1B' ? 'dark' : 'light'}
+          keyboardAppearance={scheme === 'dark' ? 'dark' : 'light'}
           secureTextEntry={password ? hidden : props.secureTextEntry}
           autoCapitalize={props.autoCapitalize ?? 'none'}
           autoCorrect={false}
