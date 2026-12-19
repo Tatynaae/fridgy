@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { type Href } from 'expo-router';
-import { View, Text, StyleSheet, Image, Pressable, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, Image, Pressable, ScrollView, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
+import { Ionicons } from '@expo/vector-icons';
 import {
   useFonts,
   Manrope_300Light,
@@ -11,6 +13,7 @@ import {
   Manrope_700Bold
 } from '@expo-google-fonts/manrope';
 import { useAuth } from '@/context/auth-context';
+import { useThemePreference, type ThemePreference } from '@/context/theme-context';
 import {
   userRoundIcon,
   saladIcon,
@@ -23,7 +26,6 @@ import {
 import { useGuardedRouter } from '@/hooks/use-guarded-router';
 import { useTheme } from '@/hooks/use-theme';
 
-// Экраны стека: PersonalData, NutritionSettings, History, Notifications, Support
 const settings: { id: string; label: string; icon: string; href: Href }[] = [
   { id: 'personal', label: 'Личные данные', icon: userRoundIcon, href: '/profile/personal-data' },
   { id: 'nutrition', label: 'Настройки питания', icon: saladIcon, href: '/profile/nutrition-settings' },
@@ -32,9 +34,17 @@ const settings: { id: string; label: string; icon: string; href: Href }[] = [
   { id: 'support', label: 'Служба поддержки', icon: headphonesIcon, href: '/profile/support' },
 ];
 
+const THEME_OPTIONS: { value: ThemePreference; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+  { value: 'system', label: 'Как в системе', icon: 'phone-portrait-outline' },
+  { value: 'light', label: 'Светлая', icon: 'sunny-outline' },
+  { value: 'dark', label: 'Тёмная', icon: 'moon-outline' },
+];
+
 export default function ProfileMain() {
   const theme = useTheme();
-  // Защита от двойного нажатия: второй тап не откроет тот же экран ещё раз
+  const { preference, setPreference } = useThemePreference();
+  const [themeModalVisible, setThemeModalVisible] = useState(false);
+
   const router = useGuardedRouter();
   const { user, signOut } = useAuth();
   let [fontsLoaded] = useFonts({
@@ -48,6 +58,9 @@ export default function ProfileMain() {
   if (!fontsLoaded) {
     return null;
   }
+
+  const currentThemeLabel =
+    THEME_OPTIONS.find((opt) => opt.value === preference)?.label ?? 'Как в системе';
 
   return (
     <SafeAreaView edges={['top']} style={[styles.safeArea, { backgroundColor: theme.screen }]}>
@@ -82,6 +95,25 @@ export default function ProfileMain() {
               <SvgXml xml={chevronRightIcon} color={theme.textSubtle} />
             </Pressable>
           ))}
+
+          {/* Кнопка выбора темы оформления */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Оформление"
+            onPress={() => setThemeModalVisible(true)}
+            style={({ pressed }) => [
+              styles.settingCard,
+              { backgroundColor: theme.card },
+              pressed && styles.pressed,
+            ]}
+          >
+            <View style={[styles.settingIcon, { backgroundColor: theme.accentSurface }]}>
+              <Ionicons name="color-palette-outline" size={20} color={theme.accent} />
+            </View>
+            <Text style={[styles.settingLabel, { color: theme.textPrimary }]}>Оформление</Text>
+            <Text style={[styles.settingValue, { color: theme.textSubtle }]}>{currentThemeLabel}</Text>
+            <SvgXml xml={chevronRightIcon} color={theme.textSubtle} />
+          </Pressable>
         </View>
 
         <Pressable
@@ -98,6 +130,66 @@ export default function ProfileMain() {
           <Text style={[styles.logoutLabel, { color: theme.danger }]}>Выйти из аккаунта</Text>
         </Pressable>
       </ScrollView>
+
+      <Modal
+        visible={themeModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setThemeModalVisible(false)}
+      >
+        <Pressable
+          style={styles.modalOverlay}
+          onPress={() => setThemeModalVisible(false)}
+        >
+          <Pressable
+            style={[styles.modalContent, { backgroundColor: theme.card }]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <Text style={[styles.modalTitle, { color: theme.textPrimary }]}>Оформление</Text>
+
+            <View style={styles.modalOptions}>
+              {THEME_OPTIONS.map((option) => {
+                const selected = preference === option.value;
+                return (
+                  <Pressable
+                    key={option.value}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    onPress={() => {
+                      setPreference(option.value);
+                      setThemeModalVisible(false);
+                    }}
+                    style={({ pressed }) => [
+                      styles.modalOption,
+                      {
+                        backgroundColor: selected ? theme.accentSurface : 'transparent',
+                      },
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <Ionicons
+                      name={option.icon}
+                      size={20}
+                      color={selected ? theme.accent : theme.textSubtle}
+                    />
+                    <Text
+                      style={[
+                        styles.modalOptionLabel,
+                        { color: selected ? theme.accent : theme.textPrimary },
+                      ]}
+                    >
+                      {option.label}
+                    </Text>
+                    {selected && (
+                      <Ionicons name="checkmark" size={20} color={theme.accent} />
+                    )}
+                  </Pressable>
+                );
+              })}
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -109,7 +201,6 @@ const styles = StyleSheet.create({
   container: {
     paddingHorizontal: 20,
     paddingTop: 10,
-    // Над плавающим таб-баром
     paddingBottom: 110,
   },
   logo: {
@@ -169,6 +260,11 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 20,
   },
+  settingValue: {
+    fontFamily: 'Manrope_400Regular',
+    fontSize: 13,
+    lineHeight: 18,
+  },
   logout: {
     height: 61,
     marginTop: 26,
@@ -185,5 +281,41 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.7,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+  },
+  modalContent: {
+    width: '100%',
+    borderRadius: 22,
+    padding: 20,
+    gap: 12,
+  },
+  modalTitle: {
+    fontFamily: 'Manrope_600SemiBold',
+    fontSize: 18,
+    lineHeight: 24,
+    marginBottom: 4,
+  },
+  modalOptions: {
+    gap: 6,
+  },
+  modalOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+  },
+  modalOptionLabel: {
+    flex: 1,
+    fontFamily: 'Manrope_500Medium',
+    fontSize: 15,
+    lineHeight: 20,
   },
 });

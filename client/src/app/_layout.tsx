@@ -13,6 +13,7 @@ import { AuthProvider, useAuth } from '@/context/auth-context';
 import { RecipesProvider } from '@/context/recipes-context';
 import { SavedRecipesProvider } from '@/context/saved-recipes-context';
 import { ScanHistoryProvider } from '@/context/scan-history-context';
+import { AppThemeProvider, useThemePreference } from '@/context/theme-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { queryClient } from '@/lib/query-client';
 
@@ -72,8 +73,14 @@ function AuthGate() {
   );
 }
 
-export default function TabLayout() {
+function RootLayoutContent() {
+  const { ready } = useThemePreference();
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+
+  if (!ready) {
+    return null;
+  }
+
   return (
     <ThemeProvider value={navigationTheme(scheme)}>
       {/* Один статус-бар на всё приложение: тёмные значки на светлой теме, светлые на тёмной */}
@@ -90,6 +97,14 @@ export default function TabLayout() {
         </AuthProvider>
       </QueryClientProvider>
     </ThemeProvider>
+  );
+}
+
+export default function TabLayout() {
+  return (
+    <AppThemeProvider>
+      <RootLayoutContent />
+    </AppThemeProvider>
   );
 }
 
