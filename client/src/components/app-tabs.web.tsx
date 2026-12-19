@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   TabList,
   TabListProps,
@@ -15,34 +16,56 @@ import { ThemedView } from "./themed-view";
 
 import { Colors, MaxContentWidth, Spacing } from "@/constants/theme";
 
-export default function AppTabs() {
+export default function AppTabs({
+  loadingScreen,
+  hideTabBar,
+}: {
+  loadingScreen: ReactNode;
+  hideTabBar: boolean;
+}) {
   return (
     <Tabs>
-      <TabSlot style={{ height: "100%" }} />
+      {loadingScreen ?? <TabSlot style={{ height: "100%" }} />}
       <TabList asChild>
-        <CustomTabList>
+        <CustomTabList hideTabBar={hideTabBar}>
           <TabTrigger name="home" href="/" asChild>
             <TabButton>Главная</TabButton>
           </TabTrigger>
 
-          <TabTrigger name="explore" href="/explore" asChild>
+          <TabTrigger name="saved" href="/saved" asChild>
             <TabButton>Сохранённое</TabButton>
           </TabTrigger>
+
+          {/* Photo -> recipes flow opens from the home screen */}
+          <TabTrigger name="recipes" href="/recipes/preview" style={{ display: "none" }} />
 
           <TabTrigger name="profile" href="/profile" asChild>
             <TabButton>Профиль</TabButton>
           </TabTrigger>
+
+          {/* Auth screens: hidden triggers, only declare the routes */}
+          {["login", "register", "forgot-password", "reset-password"].map((name) => (
+            <TabTrigger
+              key={name}
+              name={name}
+              href={`/${name}` as never}
+              style={{ display: "none" }}
+            />
+          ))}
         </CustomTabList>
       </TabList>
     </Tabs>
   );
 }
 
+type TabButtonProps = Omit<TabTriggerSlotProps, "ref"> &
+  Pick<React.ComponentProps<typeof Pressable>, "ref">;
+
 export function TabButton({
   children,
   isFocused,
   ...props
-}: TabTriggerSlotProps) {
+}: TabButtonProps) {
   return (
     <Pressable {...props} style={({ pressed }) => pressed && styles.pressed}>
       <ThemedView
@@ -60,12 +83,12 @@ export function TabButton({
   );
 }
 
-export function CustomTabList(props: TabListProps) {
+export function CustomTabList({ hideTabBar, ...props }: TabListProps & { hideTabBar?: boolean }) {
   const scheme = useColorScheme();
-  const colors = Colors[scheme === "unspecified" ? "light" : scheme];
+  const colors = Colors[scheme === "dark" ? "dark" : "light"];
 
   return (
-    <View {...props} style={styles.tabListContainer}>
+    <View {...props} style={[styles.tabListContainer, hideTabBar && styles.hidden]}>
       <ThemedView type="backgroundElement" style={styles.innerContainer}>
         <ThemedText type="smallBold" style={styles.brandText}>
           Expo Starter
@@ -89,6 +112,7 @@ export function CustomTabList(props: TabListProps) {
 }
 
 const styles = StyleSheet.create({
+  hidden: { display: "none" },
   tabListContainer: {
     position: "absolute",
     width: "100%",
