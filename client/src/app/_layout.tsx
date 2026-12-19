@@ -10,6 +10,7 @@ import { AppSplash } from '@/components/app-splash';
 import AppTabs from '@/components/app-tabs';
 import { Colors } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/context/auth-context';
+import { ThemePreferenceProvider, useThemePreference } from '@/context/theme-context';
 import { RecipesProvider } from '@/context/recipes-context';
 import { SavedRecipesProvider } from '@/context/saved-recipes-context';
 import { ScanHistoryProvider } from '@/context/scan-history-context';
@@ -72,8 +73,10 @@ function AuthGate() {
   );
 }
 
-export default function TabLayout() {
+function AppLayoutContent() {
+  const { ready } = useThemePreference();
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  if (!ready) return null;
   return (
     <ThemeProvider value={navigationTheme(scheme)}>
       {/* Один статус-бар на всё приложение: тёмные значки на светлой теме, светлые на тёмной */}
@@ -96,3 +99,12 @@ export default function TabLayout() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
 });
+
+
+export default function TabLayout() {
+  return (
+    <ThemePreferenceProvider>
+      <AppLayoutContent />
+    </ThemePreferenceProvider>
+  );
+}
