@@ -36,10 +36,10 @@ export function ThemePreferenceProvider({ children }: { children: ReactNode }) {
             ? saved
             : 'system';
 
-        Appearance.setColorScheme(next === 'system' ? null : next);
+        Appearance.setColorScheme(next === 'system' ? 'unspecified' : next);
         if (active) setPreferenceState(next);
       } catch {
-        Appearance.setColorScheme(null);
+        Appearance.setColorScheme('unspecified');
       } finally {
         if (active) setReady(true);
       }
@@ -54,7 +54,7 @@ export function ThemePreferenceProvider({ children }: { children: ReactNode }) {
   const setPreference = useCallback((next: ThemePreference) => {
     // Обновляем системную палитру сразу: экраны, навигация и клавиатура
     // получают новую тему через useColorScheme без перезапуска приложения.
-    Appearance.setColorScheme(next === 'system' ? null : next);
+    Appearance.setColorScheme(next === 'system' ? 'unspecified' : next);
     setPreferenceState(next);
     void SecureStore.setItemAsync(STORAGE_KEY, next).catch(() => {});
   }, []);
