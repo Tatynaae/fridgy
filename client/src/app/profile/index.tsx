@@ -1,5 +1,7 @@
 import { type Href } from 'expo-router';
-import { View, Text, StyleSheet, Image, Pressable, ScrollView } from 'react-native';
+import React from 'react';
+import { View, Text, StyleSheet, Image, Pressable, ScrollView, Modal } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
 import {
@@ -22,6 +24,7 @@ import {
 } from '@/constants/profile-icons';
 import { useGuardedRouter } from '@/hooks/use-guarded-router';
 import { useTheme } from '@/hooks/use-theme';
+import { useThemePreference, type ThemePreference } from '@/context/theme-context';
 
 // Экраны стека: PersonalData, NutritionSettings, History, Notifications, Support
 const settings: { id: string; label: string; icon: string; href: Href }[] = [
@@ -34,6 +37,8 @@ const settings: { id: string; label: string; icon: string; href: Href }[] = [
 
 export default function ProfileMain() {
   const theme = useTheme();
+  const { preference, setPreference } = useThemePreference();
+  const [themePickerVisible, setThemePickerVisible] = React.useState(false);
   // Защита от двойного нажатия: второй тап не откроет тот же экран ещё раз
   const router = useGuardedRouter();
   const { user, signOut } = useAuth();
@@ -82,7 +87,57 @@ export default function ProfileMain() {
               <SvgXml xml={chevronRightIcon} color={theme.textSubtle} />
             </Pressable>
           ))}
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Оформление"
+            onPress={() => setThemePickerVisible(true)}
+            style={({ pressed }) => [
+              styles.settingCard,
+              { backgroundColor: theme.card },
+              pressed && styles.pressed,
+            ]}
+          >
+            <View style={[styles.settingIcon, { backgroundColor: theme.accentSurface }]}>
+              <Ionicons name="contrast-outline" size={20} color={theme.accent} />
+            </View>
+            <Text style={[styles.settingLabel, { color: theme.textPrimary }]}>Оформление</Text>
+            <Text style={[styles.currentTheme, { color: theme.textMuted }]}>
+              {preference === 'system' ? 'Как в системе' : preference === 'light' ? 'Светлая' : 'Тёмная'}
+            </Text>
+            <SvgXml xml={chevronRightIcon} color={theme.textSubtle} />
+          </Pressable>
         </View>
+
+        <Modal
+          visible={themePickerVisible}
+          transparent
+          animationType="slide"
+          onRequestClose={() => setThemePickerVisible(false)}
+        >
+          <Pressable style={styles.modalBackdrop} onPress={() => setThemePickerVisible(false)}>
+            <Pressable style={[styles.themeSheet, { backgroundColor: theme.card }]} onPress={() => {}}>
+              <View style={styles.sheetHandle} />
+              <Text style={[styles.sheetTitle, { color: theme.textPrimary }]}>Оформление</Text>
+              {([
+                ['system', 'Как в системе'],
+                ['light', 'Светлая'],
+                ['dark', 'Тёмная'],
+              ] as [ThemePreference, string][]).map(([value, label]) => (
+                <Pressable
+                  key={value}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: preference === value }}
+                  onPress={() => { setPreference(value); setThemePickerVisible(false); }}
+                  style={styles.themeOption}
+                >
+                  <Text style={[styles.themeOptionText, { color: theme.textPrimary }]}>{label}</Text>
+                  {preference === value && <Ionicons name="checkmark" size={22} color={theme.accent} />}
+                </Pressable>
+              ))}
+            </Pressable>
+          </Pressable>
+        </Modal>
 
         <Pressable
           onPress={signOut}
@@ -183,6 +238,13 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 20,
   },
+  currentTheme: { fontFamily: 'Manrope_400Regular', fontSize: 12 },
+  modalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },
+  themeSheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 22, paddingTop: 12, paddingBottom: 36 },
+  sheetHandle: { width: 38, height: 4, borderRadius: 2, backgroundColor: '#9AA3AA', alignSelf: 'center', marginBottom: 18 },
+  sheetTitle: { fontFamily: 'Manrope_700Bold', fontSize: 19, marginBottom: 12 },
+  themeOption: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  themeOptionText: { fontFamily: 'Manrope_500Medium', fontSize: 15 },
   pressed: {
     opacity: 0.7,
   },

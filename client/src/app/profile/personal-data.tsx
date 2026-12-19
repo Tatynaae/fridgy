@@ -202,7 +202,7 @@ export default function PersonalData() {
             <View
               style={[
                 styles.cameraIcon,
-                { backgroundColor: theme.accent },
+                { backgroundColor: theme.accent, borderColor: theme.screen },
               ]}
             >
               <Ionicons
@@ -436,7 +436,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 3,
-    borderColor: '#fff',
   },
   avatarHint: {
     fontFamily: 'Manrope_400Regular',
