@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import type { Recipe } from '@/api/recipes.types';
+import { useAuth } from '@/context/auth-context';
 
 // Последние показанные рецепты: экран результатов кладёт их сюда, экран рецепта читает по id.
 // Плюс черновик списка продуктов для каждого фото: если пользователь удалил/добавил продукт,
@@ -16,19 +17,39 @@ type RecipesContextValue = {
 const RecipesContext = createContext<RecipesContextValue | null>(null);
 
 export function RecipesProvider({ children }: { children: ReactNode }) {
-  const [recipes, setRecipes] = useState<Recipe[]>([]);
-  // В ref, а не в state: черновик читается один раз при открытии экрана, перерисовка не нужна
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+  // Рецепты помечены id пользователя, который их получил: после выхода или смены аккаунта
+  // чужие результаты не показываются
+  const [stored, setStored] = useState<{ userId: string | null; recipes: Recipe[] }>({
+    userId: null,
+    recipes: [],
+  });
+  const recipes = useMemo(
+    () => (stored.userId === userId ? stored.recipes : []),
+    [stored, userId],
+  );
+  const setRecipes = useCallback(
+    (next: Recipe[]) => setStored({ userId, recipes: next }),
+    [userId],
+  );
+
+  // В ref, а не в state: черновик читается один раз при открытии экрана, перерисовка не нужна.
+  // Ключ включает id пользователя, чтобы черновики не переходили к другому аккаунту
   const drafts = useRef(new Map<string, string[]>());
 
-  const getDraft = useCallback((key: string) => drafts.current.get(key), []);
-  const setDraft = useCallback((key: string, ingredients: string[] | null) => {
-    if (ingredients) drafts.current.set(key, ingredients);
-    else drafts.current.delete(key);
-  }, []);
+  const getDraft = useCallback((key: string) => drafts.current.get(`${userId}:${key}`), [userId]);
+  const setDraft = useCallback(
+    (key: string, ingredients: string[] | null) => {
+      if (ingredients) drafts.current.set(`${userId}:${key}`, ingredients);
+      else drafts.current.delete(`${userId}:${key}`);
+    },
+    [userId],
+  );
 
   const value = useMemo(
     () => ({ recipes, setRecipes, getDraft, setDraft }),
-    [recipes, getDraft, setDraft]
+    [recipes, setRecipes, getDraft, setDraft],
   );
 
   return <RecipesContext.Provider value={value}>{children}</RecipesContext.Provider>;
